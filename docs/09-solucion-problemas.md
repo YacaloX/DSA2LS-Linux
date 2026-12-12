@@ -177,6 +177,10 @@ Comprobaciones en el prompt de U-Boot:
   xxd -s 0x400 -l 8 linux/out/u-boot-flash.imx
   ```
 - Vuelve a flashear por MfgTool. La ROM siempre puede recibir una imagen buena.
+- `linux/out/u-boot-build.txt` registra `ivt_offset` y, en builds con SPL,
+  `uboot_offset`. Este último debe coincidir con el sector que usa el SPL
+  (`CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR`); si no, el SPL arranca pero no
+  encuentra U-Boot.
 
 ### 5.2 `boot0` es demasiado pequeño
 

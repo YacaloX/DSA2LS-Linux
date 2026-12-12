@@ -104,7 +104,8 @@ El script:
    imagen flasheable generada, que puede venir de:
    - `u-boot-dtb.imx` — imagen completa con IVT/DCD (preferida), o
    - `u-boot-with-spl.imx` — imagen combinada SPL + U-Boot si la build usa SPL.
-   `linux/out/u-boot-build.txt` indica cuál se usó y su tamaño.
+   `linux/out/u-boot-build.txt` indica cuál se usó, su tamaño y los offsets
+   del IVT y del FIT de U-Boot.
 
 U-Boot mainline suele generar la imagen SPL con el IVT en `0x0`. El script lo
 detecta y le añade 1 KiB de relleno, de modo que `u-boot-flash.imx` siempre

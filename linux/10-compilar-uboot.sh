@@ -114,6 +114,7 @@ cp -f "$IMG" "$OUT/u-boot-flash.imx"
 # script de SD.
 IVT_400="$(xxd -s 0x400 -l 4 -p "$OUT/u-boot-flash.imx" 2>/dev/null || true)"
 IVT_0="$(xxd -s 0 -l 4 -p "$OUT/u-boot-flash.imx" 2>/dev/null || true)"
+IVT_OFF="0x400"
 
 if [ "$IVT_400" = "d1002040" ]; then
   log "IVT detectado en 0x400 (imagen i.MX válida)."
@@ -124,14 +125,41 @@ elif [ "$IVT_0" = "d1002040" ]; then
   mv -f "$OUT/u-boot-flash.imx.tmp" "$OUT/u-boot-flash.imx"
   log "IVT movido a 0x400; se escribe con seek=2 skip=2."
 else
+  IVT_OFF="desconocido"
   warn "No veo el IVT ni en 0x0 ni en 0x400; revisa la imagen antes de flashear."
 fi
+
+# En una build con SPL, el SPL carga el FIT de U-Boot del sector indicado por
+# CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR. Tras el relleno, el FIT debe seguir
+# estando justo ahí; si no, la placa se queda muda tras el SPL.
+UBOOT_OFF=""
+case "$KIND" in
+  *with-spl*)
+    SECTOR="$(sed -n 's/^CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR=//p' \
+      "$B/.config" | head -n1)"
+    if [ -n "$SECTOR" ]; then
+      UBOOT_OFF=$((SECTOR * 512))
+      if [ "$(xxd -s "$UBOOT_OFF" -l 4 -p "$OUT/u-boot-flash.imx" 2>/dev/null || true)" = "d00dfeed" ]; then
+        log "FIT de U-Boot en 0x$(printf '%x' "$UBOOT_OFF") (sector $SECTOR): OK."
+      else
+        warn "El SPL espera U-Boot en 0x$(printf '%x' "$UBOOT_OFF") (sector $SECTOR), pero no hay FIT allí."
+      fi
+    else
+      warn "No pude leer CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR de .config."
+    fi
+    ;;
+esac
 
 SIZE=$(stat -c%s "$OUT/u-boot-flash.imx")
 {
   echo "source=$KIND"
   echo "size=$SIZE"
   echo "size_kb=$((SIZE/1024))"
+  echo "ivt_offset=$IVT_OFF"
+  if [ -n "$UBOOT_OFF" ]; then
+    echo "uboot_offset=0x$(printf '%x' "$UBOOT_OFF")"
+  fi
+  echo "flash=dd bs=512 seek=2 skip=2"
   echo "ref=$UBOOT_REF"
   echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$OUT/u-boot-build.txt"
