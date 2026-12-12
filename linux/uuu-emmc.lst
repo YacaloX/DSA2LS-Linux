@@ -1,0 +1,40 @@
+# uuu-emmc.lst — plantilla UUU para el Shuttle DSA2LS (i.MX6DL)
+#
+# Ruta alternativa a MfgTool. Requiere un U-Boot con fastboot (ver
+# linux/uboot-fastboot.fragment) y que su bootcmd arranque en modo fastboot.
+#
+# Uso:
+#   uuu -v uuu-emmc.lst
+#
+# Ajusta los nombres/rutas de los ficheros y los mapeos de particiones
+# (fastboot_raw_partition_*) a tu build. Ver docs/07 para los detalles.
+#
+uuu_version 1.4.72
+
+# ---------------------------------------------------------------------------
+# 1. Arrancar U-Boot por SDP (modo descarga serie del i.MX6)
+# ---------------------------------------------------------------------------
+SDP: boot -f u-boot-flash.imx
+
+# Si tu U-Boot es la variante SPL (u-boot-with-spl.imx), UUU puede necesitar:
+# SDPU: delay 1000
+# SDPU: write -f u-boot-flash.imx -offset 0x57c00
+# SDPU: jump
+
+# Esperar a que U-Boot levante el gadget fastboot
+FB: wait 5000
+
+# ---------------------------------------------------------------------------
+# 2. Flashear por fastboot (nombres definidos con fastboot_raw_partition_*)
+# ---------------------------------------------------------------------------
+# boot.ext4 (256 MiB) contiene kernel + DTB + initrd + extlinux
+FB: flash boot boot.ext4
+
+# root.ext4 solo cabe si FASTBOOT_BUF_SIZE >= tamaño de la imagen.
+# Con 1 GB de RAM y una raíz de ~3 GiB NO es posible: usa MfgTool o una SD.
+# FB: flash root root.ext4
+
+# ---------------------------------------------------------------------------
+# 3. Reiniciar
+# ---------------------------------------------------------------------------
+FB: reboot

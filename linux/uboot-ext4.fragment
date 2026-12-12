@@ -1,0 +1,8 @@
+# Fragmento de configuración de U-Boot: sistemas de ficheros ext4.
+# Necesario si tu versión de U-Boot no incluye CONFIG_FS_EXT4 de serie.
+# Aplícalo con:
+#   ./linux/10-compilar-uboot.sh --fragment ext4
+CONFIG_FS_EXT4=y
+CONFIG_EXT4_WRITE=y
+CONFIG_CMD_EXT4=y
+CONFIG_CMD_EXT4_WRITE=y

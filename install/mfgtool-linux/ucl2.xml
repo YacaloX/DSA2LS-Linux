@@ -1,0 +1,100 @@
+<!--
+  ucl2.xml — perfil MfgTool para instalar Debian/Linux en el Shuttle DSA2LS.
+
+  Reutiliza EXACTAMENTE el mismo entorno de flasheo que el perfil original de
+  Shuttle (u-boot-mx6dl-sabresd.bin + uImage + initramfs.cpio.gz.uboot) y solo
+  cambia el payload que se escribe en la eMMC:
+
+    boot0          <- u-boot-flash.imx   (U-Boot mainline)
+    p1 (ext4)      <- boot.ext4          (zImage + DTB + initrd + extlinux)
+    p2 (ext4)      <- root.ext4          (Debian armhf)
+
+  Requiere en OS Firmware/:
+    u-boot-mx6dl-sabresd.bin  (original, sin modificar)
+    uImage                    (original, sin modificar)
+    initramfs.cpio.gz.uboot   (original, sin modificar)
+    u-boot-flash.imx          (generado por linux/10-compilar-uboot.sh)
+    boot.ext4                 (generado por linux/30-preparar-arranque.sh)
+    root.ext4                 (generado por linux/40-crear-imagen.sh)
+    mklinux.sh                (este repositorio)
+
+  Copyright (C) 2010-2013, Freescale Semiconductor, Inc. — estructura original.
+  Las modificaciones para Linux se distribuyen sin garantía.
+-->
+
+<UCL>
+  <CFG>
+    <!-- ROM del i.MX6 en modo descarga serie -->
+    <STATE name="BootStrap" dev="MX6D" vid="15A2" pid="0061"/>
+    <!-- Linux en RAM expuesto como Mass Storage (UTP) -->
+    <STATE name="Updater"   dev="MSC"  vid="066F" pid="37FF"/>
+  </CFG>
+
+  <LIST name="Linux-DSA2LS" desc="Instalar Debian (i.MX6DL) en la eMMC">
+    <!-- ================= FASE 1: arrancar el Linux en RAM ================= -->
+    <CMD state="BootStrap" type="boot" body="BootStrap"
+         file="u-boot-mx6dl-sabresd.bin">Loading U-Boot.8</CMD>
+
+    <CMD state="BootStrap" type="load" file="uImage" address="0x10800000"
+         loadSection="OTH" setSection="OTH" HasFlashHeader="FALSE">Loading Kernel.8</CMD>
+
+    <CMD state="BootStrap" type="load" file="initramfs.cpio.gz.uboot" address="0x10C00000"
+         loadSection="OTH" setSection="OTH" HasFlashHeader="FALSE">Loading Initramfs.8</CMD>
+
+    <CMD state="BootStrap" type="jump">Jumping to OS image.8</CMD>
+
+    <!-- ================= FASE 2: escribir la eMMC ======================== -->
+    <!-- 2.1 U-Boot mainline en la partición de arranque hardware (boot0). -->
+    <CMD state="Updater" type="push"
+         body="$ echo 0 > /sys/block/mmcblk0boot0/force_ro">access boot partition 1.8</CMD>
+
+    <CMD state="Updater" type="push" body="send"
+         file="u-boot-flash.imx">Sending U-Boot.8</CMD>
+
+    <CMD state="Updater" type="push"
+         body="$ dd if=$FILE of=/dev/mmcblk0boot0 bs=512 seek=2 skip=2">write U-Boot to boot0.8</CMD>
+
+    <CMD state="Updater" type="push"
+         body="$ echo 1 > /sys/block/mmcblk0boot0/force_ro">re-enable read-only access.8</CMD>
+
+    <!-- Habilitar arranque desde boot0. Si la ruta sysfs cambia, no abortamos:
+         la eMMC de fábrica ya viene con boot0 habilitado. -->
+    <CMD state="Updater" type="push" onError="ignore"
+         body="$ echo 8 > /sys/devices/platform/sdhci-esdhc-imx.3/mmc_host/mmc0/mmc0:0001/boot_config">enable boot partition 1 to boot.8</CMD>
+
+    <!-- 2.2 Tabla de particiones: p1=boot 256M (offset 8M), p2=root resto. -->
+    <CMD state="Updater" type="push" body="send"
+         file="mklinux.sh">Sending partition script.8</CMD>
+    <CMD state="Updater" type="push"
+         body="$ sh mklinux.sh /dev/mmcblk0">Partitioning…8</CMD>
+    <CMD state="Updater" type="push"
+         body="$ ls -l /dev/mmc*">Listing partitions.8</CMD>
+
+    <!-- 2.3 Imagen ext4 de arranque (kernel + DTB + initrd + extlinux). -->
+    <CMD state="Updater" type="push"
+         body="pipe dd of=/dev/mmcblk0p1 bs=512"
+         file="boot.ext4">Sending and writing boot.ext4.8</CMD>
+    <CMD state="Updater" type="push" body="frf">flush.8</CMD>
+
+    <!-- 2.4 Imagen ext4 de la raíz Debian (streaming, no cabe en RAM). -->
+    <CMD state="Updater" type="push"
+         body="pipe dd of=/dev/mmcblk0p2 bs=512"
+         file="root.ext4">Sending and writing root.ext4.8</CMD>
+    <CMD state="Updater" type="push" body="frf">flush.8</CMD>
+
+    <!-- 2.5 Crecer el sistema de ficheros hasta llenar p2. No es crítico. -->
+    <CMD state="Updater" type="push" onError="ignore"
+         body="$ resize2fs /dev/mmcblk0p2">resize root filesystem.8</CMD>
+    <CMD state="Updater" type="push" body="frf">flush.8</CMD>
+
+    <CMD state="Updater" type="push"
+         body="$ sync">sync.8</CMD>
+    <CMD state="Updater" type="push"
+         body="$ echo Update Complete!">Done.8</CMD>
+
+    <!-- El reinicio se hace a mano (Stop, quitar AC/USB, encender).
+         Descomenta para reiniciar automáticamente:
+    <CMD state="Updater" type="push" body="!3">Reboot.8</CMD>
+    -->
+  </LIST>
+</UCL>

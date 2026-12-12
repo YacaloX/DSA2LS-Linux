@@ -1,0 +1,7 @@
+# Normaliza finales de línea a LF (scripts de shell, Python, docs)
+* text=auto eol=lf
+*.sh   text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.xml  text eol=lf
+*.lst  text eol=lf

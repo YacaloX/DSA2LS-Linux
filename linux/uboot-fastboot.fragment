@@ -1,0 +1,16 @@
+# Fragmento de configuración de U-Boot: fastboot por USB gadget.
+# Útil para la ruta UUU (docs/07). Aplícalo con:
+#   ./linux/10-compilar-uboot.sh --fragment fastboot
+#
+# Ajusta FASTBOOT_FLASH_MMC_DEV si tu eMMC no es el dispositivo 2
+# (compruébalo en U-Boot con "mmc list").
+CONFIG_USB=y
+CONFIG_USB_GADGET=y
+CONFIG_USB_CI_UDC=y
+CONFIG_USB_GADGET_DOWNLOAD=y
+CONFIG_CMD_FASTBOOT=y
+CONFIG_FASTBOOT=y
+CONFIG_FASTBOOT_FLASH=y
+CONFIG_FASTBOOT_FLASH_MMC_DEV=2
+CONFIG_FASTBOOT_BUF_ADDR=0x12000000
+CONFIG_FASTBOOT_BUF_SIZE=0x10000000

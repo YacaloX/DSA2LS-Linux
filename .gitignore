@@ -1,0 +1,26 @@
+# --- Paquete original de Shuttle/Freescale (binarios propietarios) ---
+# No se redistribuyen: el usuario debe aportar su propia copia del paquete.
+/Profiles/
+/Utils/
+/MfgTool2.exe
+/MfgToolLib.dll
+/MfgTool.log
+/cfg.ini
+/UICfg.ini
+
+# --- Material de análisis / extracciones derivadas ---
+/analysis/
+
+# --- Salidas de construcción ---
+/linux/src/
+/linux/out/
+/DSA2LS-linux-flash/
+
+# --- Python ---
+__pycache__/
+*.pyc
+
+# --- Sistema ---
+Thumbs.db
+.DS_Store
+desktop.ini
