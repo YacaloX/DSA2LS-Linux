@@ -34,24 +34,29 @@ PKGS=(
   # toolchain ARM (los headers no vienen con --no-install-recommends)
   gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf libc6-dev-armhf-cross
   # rootfs y emulación
-  debootstrap qemu-user-static binfmt-support rsync
+  debootstrap qemu-user-static binfmt-support rsync debian-archive-keyring
   # imágenes y utilidades
   dosfstools e2fsprogs parted fdisk mtd-utils
-  wget curl xz-utils zstd file vim-common
+  wget curl xz-utils zstd file vim-common xxd
 )
 
-# Opcionales (pueden no existir en todas las suites).
-OPT_PKGS=(xxd android-tools-adb android-tools-fastboot)
+# Opcionales (pueden no existir o llamarse distinto en cada suite).
+OPT_PKGS=(adb fastboot android-tools-adb android-tools-fastboot)
 
 log "Actualizando índices de APT…"
-$SUDO apt-get update -y
+# Un repositorio de terceros caído (p. ej. packages.microsoft.com en los
+# runners de GitHub) no debe impedir el build: los paquetes vienen de Ubuntu.
+$SUDO apt-get update -y || \
+  warn "apt-get update devolvió error en algún repositorio; sigo con las listas disponibles."
 
 log "Instalando paquetes…"
 $SUDO apt-get install -y --no-install-recommends "${PKGS[@]}"
 
-log "Instalando utilidades Android opcionales…"
-$SUDO apt-get install -y --no-install-recommends "${OPT_PKGS[@]}" || \
-  warn "No se pudieron instalar ${OPT_PKGS[*]} (no son imprescindibles)."
+# Uno a uno: si un nombre no existe en esta distro, no bloquea a los demás.
+for p in "${OPT_PKGS[@]}"; do
+  $SUDO apt-get install -y --no-install-recommends "$p" >/dev/null 2>&1 || \
+    warn "No se pudo instalar '$p' (opcional; se ignora)."
+done
 
 # binfmt_misc: necesario para ejecutar binarios armhf vía qemu durante el chroot.
 if [ -d /proc/sys/fs/binfmt_misc ] && [ -w /proc/sys/fs/binfmt_misc/register ]; then

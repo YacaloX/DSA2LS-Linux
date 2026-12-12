@@ -67,8 +67,7 @@ jobs:
         run: sudo bash linux/10-compilar-uboot.sh
 
       - name: Crear rootfs Debian armhf
-        run: sudo env GUI="$GUI" GUI_AUTOLOGIN="$GUI_AUTOLOGIN" \
-                  bash linux/20-crear-rootfs.sh
+        run: sudo env GUI="$GUI" GUI_AUTOLOGIN="$GUI_AUTOLOGIN" bash linux/20-crear-rootfs.sh
 
       - name: Preparar partición de arranque
         run: sudo bash linux/30-preparar-arranque.sh
