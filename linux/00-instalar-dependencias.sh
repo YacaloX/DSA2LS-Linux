@@ -31,8 +31,8 @@ PKGS=(
   build-essential git bison flex bc
   libssl-dev libncurses-dev libgnutls28-dev uuid-dev swig python3 python3-setuptools
   device-tree-compiler
-  # toolchain ARM
-  gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf
+  # toolchain ARM (los headers no vienen con --no-install-recommends)
+  gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf libc6-dev-armhf-cross
   # rootfs y emulación
   debootstrap qemu-user-static binfmt-support rsync
   # imágenes y utilidades

@@ -56,10 +56,19 @@ modifica**: sigue siendo el que ejecuta los comandos que le manda MfgTool.
 
 ### Software
 
-- **Host Linux de construcción**: Debian 12/13 o Ubuntu 22.04/24.04, nativo o
-  WSL2. Necesita `sudo`, ~10 GB libres y conexión a Internet.
-  - En Windows, WSL2 sirve: instala Debian desde la Microsoft Store.
-  - También vale un contenedor Docker `debian:bookworm` con privilegios.
+- **Host Linux de construcción**: Debian 12/13 o Ubuntu 22.04/24.04, nativo,
+  WSL2 o un contenedor Docker privilegiado. Necesita `sudo`, ~10 GB libres y
+  conexión a Internet.
+  - **WSL2** es la opción cómoda en Windows, pero necesita virtualización
+    (VT-x/AMD-V, o virtualización anidada si Windows ya corre dentro de una VM).
+    Si `wsl --install` falla con `CreateVm/HCS/ERROR_MOD_NOT_FOUND`, no hay
+    virtualización disponible en ese equipo.
+  - **WSL1 no sirve para este build**: su `binfmt_misc` rechaza el registro de
+    `qemu-arm` (`EINVAL`) y no puede ejecutar binarios armhf; PRoot tampoco
+    funciona porque `ptrace` provoca *segfault*.
+  - Si no hay forma de ejecutar armhf en local, usa el workflow de GitHub
+    Actions (`.github/workflows/build.yml`): compila en Ubuntu real y publica
+    `u-boot-flash.imx`, `boot.ext4` y `root.ext4.gz` como artefactos.
 - **Windows para flashear**: el paquete original sin modificar (copia).
 - `qemu-user-static` y `binfmt_misc` para construir el rootfs armhf en un host
   x86_64 (los instala `linux/00-instalar-dependencias.sh`).
