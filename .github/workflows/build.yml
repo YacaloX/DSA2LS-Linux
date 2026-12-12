@@ -1,0 +1,103 @@
+name: build
+
+# Compila en una VM Ubuntu real (x86_64) con qemu-arm + binfmt_misc.
+# En WSL1 no se pueden ejecutar binarios armhf y en WSL2 hace falta
+# virtualización anidada; por eso el build también corre aquí.
+#
+# Artefactos por cada variante de GUI:
+#   linux/out/u-boot-flash.imx   U-Boot mainline para boot0/SD
+#   linux/out/boot.ext4          partición /boot (extlinux + kernel + dtb)
+#   linux/out/root.ext4.gz       rootfs Debian armhf comprimido
+#   linux/out/SHA256SUMS         sumas de verificación
+#
+# Nota: el empaquetado con MfgTool (linux/50) no se ejecuta porque necesita
+# los binarios propietarios de Shuttle (Profiles/), que no están en el repo.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'linux/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (GUI=${{ matrix.gui }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        gui: [none, lxde]
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      GUI: ${{ matrix.gui }}
+      GUI_AUTOLOGIN: '1'
+      ROOT_SIZE_MB: '3072'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache || true
+          df -h /
+
+      - name: Dependencias del host
+        run: sudo bash linux/00-instalar-dependencias.sh
+
+      - name: Registrar qemu-arm (binfmt_misc)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Verificar ejecución armhf
+        run: |
+          printf 'int main(void){return 0;}\n' > /tmp/t.c
+          arm-linux-gnueabihf-gcc -static -o /tmp/t /tmp/t.c
+          /tmp/t && echo "Ejecución armhf OK"
+
+      - name: Compilar U-Boot
+        run: sudo bash linux/10-compilar-uboot.sh
+
+      - name: Crear rootfs Debian armhf
+        run: sudo env GUI="$GUI" GUI_AUTOLOGIN="$GUI_AUTOLOGIN" \
+                  bash linux/20-crear-rootfs.sh
+
+      - name: Preparar partición de arranque
+        run: sudo bash linux/30-preparar-arranque.sh
+
+      - name: Crear imagen raíz ext4
+        run: sudo env ROOT_SIZE_MB="$ROOT_SIZE_MB" bash linux/40-crear-imagen.sh
+
+      - name: Sumas de verificación y compresión
+        run: |
+          sudo chown -R "$USER":"$USER" linux/out
+          cd linux/out
+          sha256sum u-boot-flash.imx boot.ext4 root.ext4 > SHA256SUMS
+          gzip -1 -f -k root.ext4
+          rm -f root.ext4
+          echo "--- u-boot-build.txt ---"
+          cat u-boot-build.txt
+          echo "--- artefactos ---"
+          ls -lh
+          df -h /
+
+      - name: Subir artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsa2ls-linux-${{ matrix.gui }}-${{ github.run_number }}
+          path: |
+            linux/out/u-boot-flash.imx
+            linux/out/boot.ext4
+            linux/out/root.ext4.gz
+            linux/out/SHA256SUMS
+            linux/out/u-boot-build.txt
+          if-no-files-found: error
+          retention-days: 30

@@ -71,11 +71,17 @@ else
   warn "No encuentro qemu-arm-static. Instala qemu-user-static."
 fi
 
+# Comprobación real (no por versión): crear una imagen pequeña con -d.
+# Evita falsos negativos por pipefail/grep -q y por formatos de versión.
 log "Comprobando mkfs.ext4 con -d…"
-if mkfs.ext4 -V 2>&1 | grep -qE 'mke2fs 1\.(4[3-9]|[5-9])'; then
+_MKFS_TMP="$(mktemp -d)"
+mkdir -p "$_MKFS_TMP/src" && : > "$_MKFS_TMP/src/x"
+if truncate -s 4M "$_MKFS_TMP/t.ext4" 2>/dev/null && \
+   mkfs.ext4 -q -F -d "$_MKFS_TMP/src" "$_MKFS_TMP/t.ext4" >/dev/null 2>&1; then
   log "e2fsprogs soporta 'mkfs.ext4 -d'."
 else
-  warn "e2fsprogs antiguo: 'mkfs.ext4 -d' puede no funcionar. Actualízalo."
+  warn "e2fsprogs antiguo: 'mkfs.ext4 -d' no funciona. Actualiza e2fsprogs."
 fi
+rm -rf "$_MKFS_TMP"
 
 log "Listo. Siguiente paso: ./linux/10-compilar-uboot.sh"

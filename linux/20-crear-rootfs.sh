@@ -91,6 +91,14 @@ APT::Get::Assume-Yes "true";
 Dpkg::Options { "--force-confold"; "--force-confdef"; };
 EOF
 
+# Dentro del chroot no hay systemd en ejecución: evita que los postinst
+# intenten arrancar servicios (dbus, lightdm, NetworkManager…).
+cat > "$ROOTFS/usr/sbin/policy-rc.d" <<'EOF'
+#!/bin/sh
+exit 101
+EOF
+chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
+
 run apt-get update
 
 PKGS_BASE="
@@ -226,6 +234,7 @@ log "Limpiando…"
 run apt-get clean
 rm -rf "$ROOTFS/var/lib/apt/lists"/*
 rm -f "$ROOTFS/usr/bin/qemu-arm-static"
+rm -f "$ROOTFS/usr/sbin/policy-rc.d"
 
 cat > "$ROOTFS/etc/motd" <<'EOF'
 

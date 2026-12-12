@@ -116,6 +116,23 @@ Después, en Windows:
 Los detalles, comprobaciones y la vuelta atrás están en
 [`docs/06-instalar-linux.md`](docs/06-instalar-linux.md).
 
+### Compilación automática en GitHub Actions
+
+Si no tienes un host Linux capaz de ejecutar binarios armhf (por ejemplo, WSL1
+no puede y WSL2 necesita virtualización anidada), el workflow
+[`.github/workflows/build.yml`](.github/workflows/build.yml) compila todo en una
+VM Ubuntu real y publica como artefactos:
+
+- `u-boot-flash.imx` — U-Boot mainline para `boot0`/SD.
+- `boot.ext4` — partición `/boot` (kernel, DTB, initramfs, `extlinux.conf`).
+- `root.ext4.gz` — rootfs Debian armhf (descomprimir antes de flashear).
+- `SHA256SUMS` y `u-boot-build.txt`.
+
+Se lanza al hacer push a `main` (si cambian `linux/**`) o a mano en
+*Actions → build → Run workflow*, y genera dos variantes: consola (`GUI=none`) y
+escritorio (`GUI=lxde`). El paso 50 (MfgTool) no se ejecuta porque necesita los
+binarios propietarios de `Profiles/`, que no están en el repositorio.
+
 ## 5. Estructura de este repositorio
 
 | Ruta | Contenido |
