@@ -75,6 +75,18 @@ jobs:
       - name: Crear imagen raíz ext4
         run: sudo env ROOT_SIZE_MB="$ROOT_SIZE_MB" bash linux/40-crear-imagen.sh
 
+      - name: Verificar imágenes
+        run: |
+          set -euo pipefail
+          xxd -s 0x400 -l 4 -p linux/out/u-boot-flash.imx | grep -qi d1002040
+          echo "IVT en 0x400 OK"
+          sudo debugfs -R 'stat /extlinux/extlinux.conf' linux/out/boot.ext4 2>/dev/null \
+            | grep -q 'Inode:'
+          echo "extlinux.conf presente en boot.ext4"
+          sudo debugfs -R 'stat /sbin/init' linux/out/root.ext4 2>/dev/null \
+            | grep -q 'Inode:'
+          echo "/sbin/init presente en root.ext4"
+
       - name: Sumas de verificación y compresión
         run: |
           sudo chown -R "$USER":"$USER" linux/out

@@ -85,7 +85,8 @@ FSTAB_BAK=""
 # ---------------------------------------------------------------------------
 log "Escribiendo U-Boot en el offset 1024…"
 dd if=/dev/zero of="$DEV" bs=1M count=1 conv=fsync status=none
-dd if="$OUT/u-boot-flash.imx" of="$DEV" bs=512 seek=2 conv=fsync status=none
+# La imagen lleva 1 KiB de relleno; skip=2 + seek=2 deja el IVT en el byte 1024.
+dd if="$OUT/u-boot-flash.imx" of="$DEV" bs=512 seek=2 skip=2 conv=fsync status=none
 
 log "Creando particiones (p1=boot 256M, p2=rootsd)…"
 sfdisk --force -uM "$DEV" <<EOF

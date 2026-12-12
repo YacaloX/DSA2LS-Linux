@@ -167,7 +167,10 @@ Comprobaciones en el prompt de U-Boot:
 ### 5.1 El U-Boot nuevo no arranca (pantalla y serie mudas)
 
 - El fichero escrito no es una imagen i.MX válida, o se escribió en el offset
-  equivocado. Debe empezar por `b6 01 00 ea` y tener `d1 00 20 40` en `0x400`.
+  equivocado. La imagen generada por `10-compilar-uboot.sh` debe tener
+  `d1 00 20 40` en `0x400` y 1 KiB de relleno al principio. No hace falta que
+  empiece por `b6 01 00 ea`: ese *branch* es del cargador del fabricante; la
+  imagen mainline normalizada empieza por ceros.
 - Verifica en el host:
   ```bash
   xxd -l 16 linux/out/u-boot-flash.imx
@@ -179,10 +182,10 @@ Comprobaciones en el prompt de U-Boot:
 
 - Consulta el tamaño: `cat /sys/block/mmcblk0boot0/size` (bloques de 512 B).
   Muchas eMMC de 4 GB tienen `boot0` de **1 MiB**.
-- Un U-Boot sin SPL (`u-boot-flash.imx`) suele ocupar 400–700 KB: cabe.
-- Un build con SPL puede acercarse o superar el límite. Si no cabe:
-  - compila sin SPL, o
-  - usa `u-boot-with-spl.imx` solo si el tamaño total ≤ `boot0`, o
+- Un U-Boot mainline con SPL (`u-boot-flash.imx`, ≈764 KB) cabe en 1 MiB, pero
+  deja poco margen; comprueba el tamaño antes de escribir.
+- Si no cabe:
+  - compila sin SPL (imagen menor), o
   - instala el U-Boot en la **SD** y arranca desde ella (ruta C).
 
 ### 5.3 El U-Boot arranca pero no ve la eMMC

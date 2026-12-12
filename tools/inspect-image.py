@@ -81,7 +81,7 @@ def describe_android(data):
 
 def describe_imx(data):
     print("  Formato      : imagen de arranque i.MX (IVT)")
-    print(f"  Primer word  : {data[:4].hex()}  (branch)")
+    print(f"  Primer word  : {data[:4].hex()}  (branch/relleno)")
     print(f"  IVT en 0x400 : {data[0x400:0x404].hex()}  "
           f"{'OK (d1 00 20 40)' if data[0x400:0x404] == bytes.fromhex('d1002040') else 'INESPERADO'}")
     if len(data) > 0x418:

@@ -63,7 +63,8 @@ sudo ./linux/60-crear-imagen-sd.sh /dev/sdX
 
 Qué hace:
 
-1. `dd` de `u-boot-flash.imx` en el offset **1024 bytes** (sector 2).
+1. `dd` de `u-boot-flash.imx` (con `skip=2`) para que el IVT quede en el offset
+   **1024 bytes** (sector 2).
 2. `sfdisk`: `p1` ext4 256 MiB desde 8 MiB, `p2` ext4 el resto.
 3. Escribe una imagen `bootsd` en `p1` (contenido de `boot.ext4` pero con
    `root=LABEL=rootsd` en `extlinux.conf`) y una imagen `rootsd` en `p2`
@@ -78,7 +79,7 @@ DEV=/dev/sdX
 
 # 1. Borrar tabla y escribir U-Boot en el offset 1024
 sudo dd if=/dev/zero of=$DEV bs=1M count=1 conv=fsync
-sudo dd if=linux/out/u-boot-flash.imx of=$DEV bs=512 seek=2 conv=fsync
+sudo dd if=linux/out/u-boot-flash.imx of=$DEV bs=512 seek=2 skip=2 conv=fsync
 
 # 2. Particiones
 sudo sfdisk --force -uM $DEV <<EOF
@@ -105,12 +106,14 @@ sudo sed -i 's/LABEL=root/LABEL=rootsd/; s/LABEL=boot/LABEL=bootsd/' \
 sudo umount /mnt/dsa2ls-root
 ```
 
-> `seek=2` con `bs=512` escribe en el byte 1024, que es donde la ROM espera el
-> IVT. No uses `seek=1M` (mal) ni escribas el fichero en el offset 0 sin
-> compensar el relleno.
+> `seek=2 skip=2` con `bs=512` descarta el 1 KiB de relleno del fichero y
+> coloca el IVT en el byte 1024, que es donde la ROM lo busca. No uses `seek=1M`
+> (mal) ni escribas el fichero en el offset 0 sin compensar el relleno.
 
-Si tu `u-boot` es la variante **SPL** (`u-boot-with-spl.imx`), el mismo comando
-funciona: la imagen combinada ya coloca el SPL en `0x400` y el U-Boot detrás.
+U-Boot mainline suele generar la variante **SPL** (`u-boot-with-spl.imx`) con el
+IVT en `0x0`. `linux/10-compilar-uboot.sh` la normaliza: si detecta el IVT en
+`0x0` le añade 1 KiB de relleno, de modo que `u-boot-flash.imx` siempre se
+escribe con el mismo `seek=2 skip=2` y el U-Boot queda detrás del SPL.
 
 ---
 
@@ -192,7 +195,7 @@ la SD desde ahí sin desmontarla del PC:
 
 ```sh
 # Suponiendo /dev/mmcblk1 = SD
-sudo dd if=linux/out/u-boot-flash.imx of=/dev/mmcblk1 bs=512 seek=2 conv=fsync
+sudo dd if=linux/out/u-boot-flash.imx of=/dev/mmcblk1 bs=512 seek=2 skip=2 conv=fsync
 sudo sfdisk --force -uM /dev/mmcblk1 <<EOF
 8,256,83
 264,,83

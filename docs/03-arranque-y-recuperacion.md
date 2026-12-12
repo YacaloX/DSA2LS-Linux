@@ -34,8 +34,9 @@ Puntos clave:
   permanente.
 - El **IVT** debe estar en el offset **1024 bytes** del dispositivo de arranque.
   Los ficheros `.bin`/`.imx` de Freescale ya incluyen 1 KB de relleno y el IVT
-  en `0x400`; por eso se escriben con `dd … seek=2` (512 B × 2) o se envían
-  tal cual por USB.
+  en `0x400`; por eso se escriben con `dd … seek=2 skip=2` (512 B × 2) o se
+  envían tal cual por USB. `10-compilar-uboot.sh` añade ese relleno si la imagen
+  de mainline viene con el IVT en `0x0`.
 - La eMMC tiene una **partición de arranque hardware** (`boot0`) separada del
   área de usuario. El U-Boot vive ahí; las particiones normales (boot, system,
   data…) están en el área de usuario.

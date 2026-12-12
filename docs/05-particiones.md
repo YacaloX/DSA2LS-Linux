@@ -37,10 +37,12 @@ echo 1 > /sys/block/mmcblk0boot0/force_ro
 equivale a escribir el fichero completo en el byte 0 del dispositivo (el
 `skip`/`seek` solo compensan el relleno de 1 KB del fichero).
 
+`u-boot-flash.imx` siempre lleva ese relleno: si mainline genera la imagen SPL
+con el IVT en `0x0`, `10-compilar-uboot.sh` le añade 1 KiB antes de publicarla.
+
 > **Tamaño de `boot0`**: muchas eMMC de 4 GB tienen particiones de arranque de
-> solo **1 MiB**. Un U-Boot mainline sin SPL (`u-boot-flash.imx`, ≈400–600 KB)
-> cabe; un build con SPL (`u-boot-with-spl.imx`) puede acercarse al límite.
-> Comprueba el tamaño antes de escribir:
+> solo **1 MiB**. Un U-Boot mainline con SPL (`u-boot-flash.imx`, ≈764 KB) cabe,
+> pero deja poco margen. Comprueba el tamaño antes de escribir:
 > `cat /sys/block/mmcblk0boot0/size` (en bloques de 512 B).
 
 ## 2. Tabla de particiones original (Android)

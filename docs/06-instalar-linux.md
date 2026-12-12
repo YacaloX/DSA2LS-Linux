@@ -100,15 +100,16 @@ El script:
 2. Aplica `mx6sabresd_defconfig` (no existe un `imx6dl-sabresd_defconfig`; la
    SABRE-SD usa la misma configuración para Quad y DualLite y selecciona el DTB
    `imx6dl-sabresd.dtb` en tiempo de arranque con `findfdt`).
-3. Compila y deja en `linux/out/u-boot-flash.imx` una copia de la imagen
-   flasheable generada, que será:
+3. Compila y deja en `linux/out/u-boot-flash.imx` una copia normalizada de la
+   imagen flasheable generada, que puede venir de:
    - `u-boot-dtb.imx` — imagen completa con IVT/DCD (preferida), o
    - `u-boot-with-spl.imx` — imagen combinada SPL + U-Boot si la build usa SPL.
    `linux/out/u-boot-build.txt` indica cuál se usó y su tamaño.
 
-Ambas variantes son imágenes de arranque i.MX válidas: **1 KiB de relleno y el
-IVT en el offset `0x400`**. Se escriben en `boot0` con el mismo
-`seek=2 skip=2` que usa el fabricante.
+U-Boot mainline suele generar la imagen SPL con el IVT en `0x0`. El script lo
+detecta y le añade 1 KiB de relleno, de modo que `u-boot-flash.imx` siempre
+tiene **1 KiB de relleno y el IVT en el offset `0x400`**. Se escribe en `boot0`
+con el mismo `seek=2 skip=2` que usa el fabricante.
 
 Para el DSA2LS nos interesa:
 
@@ -483,8 +484,8 @@ mmc3`.
 
 ## 10. Lista de verificación final
 
-- [ ] `linux/out/u-boot-flash.imx` (o `u-boot-with-spl.imx`) existe y empieza por
-      `b6 01 00 ea` y tiene `d1 00 20 40` en `0x400`.
+- [ ] `linux/out/u-boot-flash.imx` existe, tiene 1 KiB de relleno al principio
+      y `d1 00 20 40` en `0x400`.
 - [ ] `boot.ext4` tiene etiqueta `boot` y contiene `extlinux/extlinux.conf`.
 - [ ] `extlinux.conf` apunta a ficheros existentes (`zImage`,
       `imx6dl-sabresd.dtb`, `initrd.img`).

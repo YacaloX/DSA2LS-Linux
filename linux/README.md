@@ -112,9 +112,11 @@ linux/
 
 ## Notas y limitaciones
 
-- **`u-boot-flash.imx`** es una copia de `u-boot-dtb.imx` (build sin SPL,
-  preferida) o de `u-boot-with-spl.imx`. Ambos son válidos: empiezan con 1 KiB
-  de relleno y llevan el IVT en `0x400`.
+- **`u-boot-flash.imx`** es una copia normalizada de `u-boot-dtb.imx` (build sin
+  SPL, preferida) o de `u-boot-with-spl.imx`. Mainline suele generar la imagen
+  SPL con el IVT en `0x0`; el script detecta ese caso y le añade 1 KiB de
+  relleno, de modo que el resultado siempre lleva el IVT en `0x400` y se escribe
+  con `dd bs=512 seek=2 skip=2`.
 - **ext4 en U-Boot**: si tu versión no incluye `CONFIG_FS_EXT4`, U-Boot no
   podrá leer `p1`. Aplica `--fragment ext4`.
 - **`boot0` de 1 MiB**: algunas eMMC no aceptan imágenes mayores. El script

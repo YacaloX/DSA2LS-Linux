@@ -48,6 +48,9 @@ dd if=u-boot-6dl.bin of=/dev/mmcblk0boot0 bs=512 seek=2 skip=2
 - `skip=2` descarta el relleno de 1 KB del fichero.
 - `seek=2` coloca el IVT en el byte 1024 del dispositivo.
 
+> La imagen de U-Boot mainline puede venir con el IVT en `0x0` (SPL). Para que
+> se comporte como estas, `10-compilar-uboot.sh` le añade 1 KiB de relleno.
+
 ### Entorno del U-Boot temporal (`u-boot-mx6dl-sabresd.bin`)
 
 ```

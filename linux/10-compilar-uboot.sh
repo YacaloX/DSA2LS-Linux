@@ -107,11 +107,24 @@ done
 
 cp -f "$IMG" "$OUT/u-boot-flash.imx"
 
-# Comprobación de estructura i.MX: IVT en 0x400 (d1 00 20 40).
-if xxd -s 0x400 -l 4 -p "$OUT/u-boot-flash.imx" | grep -qi 'd1002040'; then
+# La ROM del i.MX6 lee el IVT en el byte 1024 del dispositivo. U-Boot mainline
+# genera la imagen SPL "raw" con el IVT en 0x0 (se escribiría con seek=2 sin
+# skip); aquí la normalizamos al formato del fabricante (1 KiB de relleno + IVT
+# en 0x400) para que valga el mismo `seek=2 skip=2` en MfgTool, UUU y en el
+# script de SD.
+IVT_400="$(xxd -s 0x400 -l 4 -p "$OUT/u-boot-flash.imx" 2>/dev/null || true)"
+IVT_0="$(xxd -s 0 -l 4 -p "$OUT/u-boot-flash.imx" 2>/dev/null || true)"
+
+if [ "$IVT_400" = "d1002040" ]; then
   log "IVT detectado en 0x400 (imagen i.MX válida)."
+elif [ "$IVT_0" = "d1002040" ]; then
+  log "Imagen raw (IVT en 0x0); añado 1 KiB de relleno para moverlo a 0x400…"
+  { dd if=/dev/zero bs=1024 count=1 status=none; cat "$OUT/u-boot-flash.imx"; } \
+    > "$OUT/u-boot-flash.imx.tmp"
+  mv -f "$OUT/u-boot-flash.imx.tmp" "$OUT/u-boot-flash.imx"
+  log "IVT movido a 0x400; se escribe con seek=2 skip=2."
 else
-  warn "No veo el IVT en 0x400; revisa la imagen antes de flashear."
+  warn "No veo el IVT ni en 0x0 ni en 0x400; revisa la imagen antes de flashear."
 fi
 
 SIZE=$(stat -c%s "$OUT/u-boot-flash.imx")
