@@ -40,14 +40,75 @@ esac
 QEMU="$(command -v qemu-arm-static || true)"
 [ -n "$QEMU" ] || die "Falta qemu-arm-static."
 
+# ---------------------------------------------------------------------------
+# Keyring de Debian
+# Los hosts antiguos (p. ej. Ubuntu 22.04, debian-archive-keyring 2021.x) no
+# traen la clave de firma de bookworm y debootstrap falla con
+# "Release signed by unknown key (key id F8D2585B8783D481)". Se comprueba la
+# firma del InRelease y, si falla, se usa el keyring del propio $SUITE.
+# ---------------------------------------------------------------------------
+KEYRING=/usr/share/keyrings/debian-archive-keyring.gpg
+KEYTMP="$OUT/.keyring"
+
+keyring_valido() {
+  [ -r "$KEYRING" ] || return 1
+  command -v gpgv >/dev/null 2>&1 || return 1
+  curl -fsSL "$MIRROR/dists/$SUITE/InRelease" \
+    -o "$KEYTMP/InRelease" 2>/dev/null || return 1
+  gpgv --keyring "$KEYRING" "$KEYTMP/InRelease" >/dev/null 2>&1
+}
+
+descargar_keyring() {
+  local arch url tmp
+  arch="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
+  tmp="$KEYTMP/deb"
+  rm -rf "$tmp"; mkdir -p "$tmp"
+
+  # Localiza el .deb de debian-archive-keyring en el índice del propio $SUITE
+  # (su keyring incluye siempre la clave de firma de esa suite).
+  url="$(curl -fsSL "$MIRROR/dists/$SUITE/main/binary-$arch/Packages.gz" 2>/dev/null \
+    | gzip -dc 2>/dev/null \
+    | awk 'BEGIN { RS = ""; FS = "\n" }
+           $1 == "Package: debian-archive-keyring" && !visto {
+             for (i = 1; i <= NF; i++)
+               if ($i ~ /^Filename: /) {
+                 sub(/^Filename: /, "", $i); print $i; visto = 1; exit
+               }
+           }' || true)"
+  [ -n "$url" ] || return 1
+
+  curl -fsSL "$MIRROR/$url" -o "$tmp/keyring.deb" || return 1
+  dpkg-deb -x "$tmp/keyring.deb" "$tmp/x" || return 1
+  cp -f "$tmp/x/usr/share/keyrings/debian-archive-keyring.gpg" \
+        "$KEYTMP/debian-archive-keyring.gpg" || return 1
+  printf '%s\n' "$KEYTMP/debian-archive-keyring.gpg"
+}
+
 mkdir -p "$OUT"
 if [ -e "$ROOTFS" ]; then
   die "$ROOTFS ya existe. Bórralo o usa ROOTFS=... para otra ruta."
 fi
 
+mkdir -p "$KEYTMP"
+if keyring_valido; then
+  log "Keyring de Debian válido para $SUITE."
+else
+  NUEVO_KEYRING="$(descargar_keyring)" || NUEVO_KEYRING=""
+  if [ -n "$NUEVO_KEYRING" ]; then
+    KEYRING="$NUEVO_KEYRING"
+    if keyring_valido; then
+      log "Usando el keyring de $SUITE: $KEYRING"
+    else
+      warn "El keyring descargado no valida $SUITE; debootstrap podría fallar."
+    fi
+  else
+    warn "No pude obtener un keyring actualizado; uso $KEYRING y sigo."
+  fi
+fi
+
 log "Creando rootfs en $ROOTFS ($SUITE/$ARCH)…"
 debootstrap --arch="$ARCH" --foreign --variant=minbase \
-  --components=main "$SUITE" "$ROOTFS" "$MIRROR"
+  --components=main --keyring="$KEYRING" "$SUITE" "$ROOTFS" "$MIRROR"
 
 cp -f "$QEMU" "$ROOTFS/usr/bin/qemu-arm-static"
 cp -f /etc/resolv.conf "$ROOTFS/etc/resolv.conf"

@@ -460,3 +460,10 @@ El workflow `.github/workflows/build.yml` compila en Ubuntu 22.04 y Debian 12
 las variantes `GUI=none` y `GUI=lxde`, y publica automáticamente en *Releases*
 la imagen de disco completa `dsa2ls-linux-<distro>-<gui>-sd.img.gz` junto con
 `u-boot-flash.imx`, `boot.ext4`, `root.ext4.gz` y `SHA256SUMS`.
+
+### Errores del build en contenedor
+
+| Síntoma | Causa y solución |
+|---|---|
+| `E: Release signed by unknown key (key id F8D2585B8783D481)` al crear el rootfs | El host tiene un `debian-archive-keyring` anterior a bookworm (Ubuntu 22.04 trae 2021.x). `20-crear-rootfs.sh` comprueba la firma de `InRelease` y, si falla, descarga el keyring de la propia suite desde el mirror. |
+| `Falta .../linux/out/root/sbin/init (ejecuta 10/20/30 antes)` | `/sbin/init` es un enlace absoluto a `/lib/systemd/systemd`: desde el host no resuelve aunque exista en el rootfs. Los scripts comprueban también con `-L`; si usas una copia antigua, actualízala. |

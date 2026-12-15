@@ -70,8 +70,11 @@ else
   IMG_DIR="$(dirname "$IMG")"
 fi
 
+# -e no sirve para enlaces absolutos del rootfs (p. ej. /sbin/init ->
+# /lib/systemd/systemd): al comprobarlos desde el host se resuelven contra el
+# host, no contra el rootfs. -L acepta el enlace aunque el destino no exista.
 for f in "$OUT/u-boot-flash.imx" "$ROOTFS/sbin/init" "$BOOTDIR/extlinux/extlinux.conf"; do
-  [ -e "$f" ] || die "Falta $f (ejecuta 10/20/30 antes)."
+  [ -e "$f" ] || [ -L "$f" ] || die "Falta $f (ejecuta 10/20/30 antes)."
 done
 
 # ---------------------------------------------------------------------------

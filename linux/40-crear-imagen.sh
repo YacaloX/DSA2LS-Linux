@@ -24,7 +24,10 @@ warn() { printf '\033[1;33m[40] WARN:\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[40] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ -d "$ROOTFS" ] || die "No existe el rootfs $ROOTFS."
-[ -x "$ROOTFS/sbin/init" ] || warn "No veo /sbin/init en el rootfs."
+# /sbin/init suele ser un enlace absoluto (/lib/systemd/systemd): desde el
+# host puede no resolverse aunque exista dentro del rootfs.
+[ -x "$ROOTFS/sbin/init" ] || [ -L "$ROOTFS/sbin/init" ] || \
+  warn "No veo /sbin/init en el rootfs."
 
 # ---------------------------------------------------------------------------
 # Calcular tamaño
