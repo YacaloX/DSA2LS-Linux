@@ -67,8 +67,10 @@ modifica**: sigue siendo el que ejecuta los comandos que le manda MfgTool.
     `qemu-arm` (`EINVAL`) y no puede ejecutar binarios armhf; PRoot tampoco
     funciona porque `ptrace` provoca *segfault*.
   - Si no hay forma de ejecutar armhf en local, usa el workflow de GitHub
-    Actions (`.github/workflows/build.yml`): compila en Ubuntu real y publica
-    `u-boot-flash.imx`, `boot.ext4` y `root.ext4.gz` como artefactos.
+    Actions (`.github/workflows/build.yml`): compila en Ubuntu 22.04 y Debian 12
+    (contenedores) y publica en *Releases* la imagen completa
+    `dsa2ls-linux-<distro>-<gui>-sd.img.gz`, además de `u-boot-flash.imx`,
+    `boot.ext4` y `root.ext4.gz`.
 - **Windows para flashear**: el paquete original sin modificar (copia).
 - `qemu-user-static` y `binfmt_misc` para construir el rootfs armhf en un host
   x86_64 (los instala `linux/00-instalar-dependencias.sh`).

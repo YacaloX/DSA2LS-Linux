@@ -27,10 +27,22 @@ sudo ./linux/30-preparar-arranque.sh     # -> out/boot.ext4
 Opcionales:
 
 ```bash
-sudo ./linux/60-crear-imagen-sd.sh /dev/sdX        # ruta C: arrancar por SD
+sudo ./linux/60-crear-imagen-sd.sh /dev/sdX        # ruta C: grabar una SD
+sudo ./linux/60-crear-imagen-sd.sh --img linux/out/dsa2ls-linux-sd.img
+                                                   # ruta C: imagen .img
 ./linux/mk-bootimg.sh                             # ruta B: boot.img Android
 uuu -v linux/uuu-emmc.lst                         # ruta UUU (docs/07)
 ```
+
+### Build automático en GitHub Actions
+
+El workflow [`.github/workflows/build.yml`](../.github/workflows/build.yml)
+compila estas mismas fases en dos entornos alternativos, **Ubuntu 22.04** y
+**Debian 12**, con `GUI=none` y `GUI=lxde`. Al terminar, publica
+automáticamente en *Releases* las cuatro imágenes
+`dsa2ls-linux-<distro>-<gui>-sd.img.gz` (más las piezas sueltas y sus sumas).
+Un push a `main` o *Run workflow* actualiza el release `latest`; un tag `v*`
+crea el release de esa versión.
 
 ---
 
@@ -44,7 +56,7 @@ uuu -v linux/uuu-emmc.lst                         # ruta UUU (docs/07)
 | `30-preparar-arranque.sh` | Copia kernel/DTB/initrd, escribe `extlinux.conf`, crea ext4 | `out/boot/`, `out/boot.ext4` |
 | `40-crear-imagen.sh` | Crea la imagen ext4 de la raíz | `out/root.ext4` |
 | `50-empaquetar-para-mfgtool.sh` | Monta una carpeta MfgTool completa | `DSA2LS-linux-flash/` |
-| `60-crear-imagen-sd.sh` | Escribe U-Boot + particiones + imágenes en una SD | SD arrancable |
+| `60-crear-imagen-sd.sh` | Escribe U-Boot + particiones + imágenes en una SD, o genera un `.img` con `--img` | SD arrancable / imagen de disco |
 | `mk-bootimg.sh` | Crea un `boot.img` Android (ruta B) | `out/boot-linux.img` |
 | `uuu-emmc.lst` | Plantilla de flasheo con UUU | — |
 
@@ -67,6 +79,7 @@ Fragmentos de configuración de U-Boot:
 | `BOOT_SIZE_MB` | 30/60 | `256` |
 | `BOOT_LABEL` / `ROOT_LABEL` | 30/40 | `boot` / `root` |
 | `ROOT_SIZE_MB` | 40 | `3072` |
+| `ROOT_SD_SIZE_MB` | 60 | `3072` |
 | `OUT_DIR` | 50 | `<repo>/DSA2LS-linux-flash` |
 | `UBOOT_REF` | 10 | `v2024.10` |
 | `UBOOT_DEFCONFIG` | 10 | `mx6sabresd_defconfig` |
@@ -105,7 +118,8 @@ linux/
     │   ├── initrd.img
     │   └── extlinux/extlinux.conf
     ├── boot.ext4            partición de arranque (256 MiB, etiqueta boot)
-    └── root.ext4            raíz Debian (~3 GiB, etiqueta root)
+    ├── root.ext4            raíz Debian (~3 GiB, etiqueta root)
+    └── dsa2ls-linux-sd.img  imagen completa para SD (si se usa 60 --img)
 ```
 
 ---

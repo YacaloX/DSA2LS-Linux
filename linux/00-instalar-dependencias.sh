@@ -41,7 +41,7 @@ PKGS=(
 )
 
 # Opcionales (pueden no existir o llamarse distinto en cada suite).
-OPT_PKGS=(adb fastboot android-tools-adb android-tools-fastboot)
+OPT_PKGS=(adb fastboot android-tools-adb android-tools-fastboot xxd)
 
 log "Actualizando índices de APT…"
 # Un repositorio de terceros caído (p. ej. packages.microsoft.com en los

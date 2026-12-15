@@ -454,8 +454,9 @@ Síntomas típicos:
 |---|---|
 | WSL2 no crea la VM | Activa VT-x/AMD-V en la BIOS/UEFI, o la virtualización anidada si Windows ya es una VM. `systeminfo` debe indicar que la virtualización está habilitada. |
 | Solo hay WSL1 | No sirve para el rootfs armhf: `binfmt_misc` rechaza el registro de qemu (`EINVAL`) y PRoot falla por `ptrace`. Usa un Linux nativo, un contenedor privilegiado o GitHub Actions. |
-| Sin host Linux | Haz push a `main` y descarga los artefactos en *Actions → build* (ver `README.md` §4). |
+| Sin host Linux | Haz push a `main` y descarga la imagen desde *Releases* (o los artefactos en *Actions → build*); ver `README.md` §4. |
 
-El workflow `.github/workflows/build.yml` compila las variantes `GUI=none` y
-`GUI=lxde`, y publica `u-boot-flash.imx`, `boot.ext4`, `root.ext4.gz` y
-`SHA256SUMS`.
+El workflow `.github/workflows/build.yml` compila en Ubuntu 22.04 y Debian 12
+las variantes `GUI=none` y `GUI=lxde`, y publica automáticamente en *Releases*
+la imagen de disco completa `dsa2ls-linux-<distro>-<gui>-sd.img.gz` junto con
+`u-boot-flash.imx`, `boot.ext4`, `root.ext4.gz` y `SHA256SUMS`.

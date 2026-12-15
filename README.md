@@ -120,18 +120,49 @@ Los detalles, comprobaciones y la vuelta atrás están en
 
 Si no tienes un host Linux capaz de ejecutar binarios armhf (por ejemplo, WSL1
 no puede y WSL2 necesita virtualización anidada), el workflow
-[`.github/workflows/build.yml`](.github/workflows/build.yml) compila todo en una
-VM Ubuntu real y publica como artefactos:
+[`.github/workflows/build.yml`](.github/workflows/build.yml) compila todo en
+**dos entornos alternativos**, cada uno con consola (`GUI=none`) y escritorio
+LXDE (`GUI=lxde`):
 
-- `u-boot-flash.imx` — U-Boot mainline para `boot0`/SD.
-- `boot.ext4` — partición `/boot` (kernel, DTB, initramfs, `extlinux.conf`).
-- `root.ext4.gz` — rootfs Debian armhf (descomprimir antes de flashear).
-- `SHA256SUMS` y `u-boot-build.txt`.
+| Entorno | Imagen base | Variantes |
+|---|---|---|
+| Ubuntu 22.04 | `ubuntu:22.04` | `none`, `lxde` |
+| Debian 12 | `debian:12` | `none`, `lxde` |
 
-Se lanza al hacer push a `main` (si cambian `linux/**`) o a mano en
-*Actions → build → Run workflow*, y genera dos variantes: consola (`GUI=none`) y
-escritorio (`GUI=lxde`). El paso 50 (MfgTool) no se ejecuta porque necesita los
-binarios propietarios de `Profiles/`, que no están en el repositorio.
+`<distro>` en los nombres de fichero indica el **entorno de compilación**, no el
+sistema de la imagen: en los dos casos el rootfs es Debian armhf (debootstrap),
+igual que con los scripts locales. Si un entorno falla puntualmente, el otro
+genera exactamente las mismas imágenes.
+
+Los builds se publican automáticamente en
+[**Releases**](../../releases): un push a `main` o un *Run workflow* actualiza
+el release `latest`, y un push de un tag `v*` crea el release de esa versión.
+El campo opcional *release_tag* de *Run workflow* permite publicar en otro tag.
+Los artefactos de cada ejecución también quedan en *Actions* durante 30 días.
+
+Cada variante publica:
+
+- `dsa2ls-linux-<distro>-<gui>-sd.img.gz` — **imagen de disco completa** para
+  tarjeta SD (U-Boot en el offset 1 KiB + partición `bootsd` + partición `rootsd`).
+- `dsa2ls-linux-<distro>-<gui>-root.ext4.gz` — rootfs Debian armhf.
+- `dsa2ls-linux-<distro>-<gui>-boot.ext4` — partición `/boot`.
+- `dsa2ls-linux-<distro>-<gui>-u-boot-flash.imx` — U-Boot para `boot0`/SD.
+- `dsa2ls-linux-<distro>-<gui>-SHA256SUMS` y `...-u-boot-build.txt`.
+
+El paso 50 (MfgTool) no se ejecuta porque necesita los binarios propietarios de
+`Profiles/`, que no están en el repositorio.
+
+La imagen completa se graba tal cual en una tarjeta SD; no hace falta montar
+las particiones a mano:
+
+```bash
+gunzip dsa2ls-linux-ubuntu-22.04-none-sd.img.gz
+sudo dd if=dsa2ls-linux-ubuntu-22.04-none-sd.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+También puedes generarla en local con
+`sudo ./linux/60-crear-imagen-sd.sh --img linux/out/dsa2ls-linux-sd.img`
+(ver [`linux/README.md`](linux/README.md) y [`docs/08`](docs/08-sd-card.md)).
 
 ## 5. Estructura de este repositorio
 

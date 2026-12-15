@@ -72,6 +72,28 @@ Qué hace:
 4. Ajusta las etiquetas a `bootsd`/`rootsd`, el `extlinux.conf` y el
    `/etc/fstab`; el script lo hace al generar las imágenes.
 
+### 2.1 Generar un fichero `.img` (sin tarjeta conectada)
+
+Si no tienes la SD a mano (o estás en WSL2 / GitHub Actions, donde no hay
+acceso al dispositivo), el mismo script puede crear una **imagen de disco
+completa** que después grabas con `dd`, Etcher o Rufus:
+
+```bash
+sudo ./linux/60-crear-imagen-sd.sh --img linux/out/dsa2ls-linux-sd.img
+
+# Ver la tabla de particiones resultante
+sudo sfdisk -d linux/out/dsa2ls-linux-sd.img
+
+# Grabar en la SD
+sudo dd if=linux/out/dsa2ls-linux-sd.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+La imagen incluye U-Boot en el offset 1 KiB, la partición `bootsd` en el offset
+8 MiB y la partición `rootsd` a continuación; es equivalente a lo que hace el
+script cuando recibe un dispositivo. El workflow de GitHub Actions publica esta
+imagen en *Releases* como `dsa2ls-linux-<distro>-<gui>-sd.img.gz` (ver
+`README.md` §4).
+
 Alternativa manual (sin script), con las imágenes de `docs/06`:
 
 ```bash
