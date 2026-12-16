@@ -113,11 +113,12 @@ cat /proc/partitions
 
 ### 4.4 U-Boot no encuentra `extlinux.conf`
 
-Síntomas en consola:
+En el U-Boot mainline del proyecto la eMMC es `mmc 3` (USDHC4). Síntomas en
+consola:
 
 ```
-Scanning mmc 2:1...
-** No partition table - mmc 2 **
+Scanning mmc 3:1...
+** No partition table - mmc 3 **
 ```
 o
 ```
@@ -128,10 +129,10 @@ Comprobaciones en el prompt de U-Boot:
 
 ```text
 => mmc list
-=> mmc dev 2
+=> mmc dev 3
 => mmc part
-=> ext4ls mmc 2:1 /
-=> ext4ls mmc 2:1 /extlinux
+=> ext4ls mmc 3:1 /
+=> ext4ls mmc 3:1 /extlinux
 ```
 
 - Si `ext4ls` falla con `** Unrecognized filesystem type **`, tu U-Boot no
@@ -140,13 +141,12 @@ Comprobaciones en el prompt de U-Boot:
 - Si `mmc part` no muestra `p1`, la tabla no se creó: repite `mklinux.sh`.
 - Revisa que `extlinux.conf` esté en `/extlinux/extlinux.conf` dentro de `p1`
   (no en `/boot/extlinux/...`, salvo que también exista ahí).
-- Si U-Boot no arranca solo (no ejecuta *distro boot*), lánzalo a mano y guarda
-  el `bootcmd`:
+- Si U-Boot no arranca solo (no ejecuta *sysboot*), lánzalo a mano:
   ```text
-  => sysboot mmc 2:1 any /extlinux/extlinux.conf
-  => setenv bootcmd 'sysboot mmc 2:1 any /extlinux/extlinux.conf'
-  => saveenv
+  => sysboot mmc 3:1 any 0x11000000 /extlinux/extlinux.conf
   ```
+  (`sysboot` toma `kernel_addr_r`, `fdt_addr_r` y `ramdisk_addr_r` del entorno;
+  si faltan, defínelas como en `linux/uboot-boot.fragment`).
 
 ### 4.5 Bucle de reinicio
 
@@ -154,9 +154,9 @@ Comprobaciones en el prompt de U-Boot:
 - Añade `panic=10` al `APPEND` para poder leer el error, y `loglevel=7`.
 - Detén el arranque por consola y prueba a mano:
   ```text
-  => ext4load mmc 2:1 0x12000000 /zImage
-  => ext4load mmc 2:1 0x18000000 /imx6dl-sabresd.dtb
-  => ext4load mmc 2:1 0x13000000 /initrd.img
+  => ext4load mmc 3:1 0x12000000 /zImage
+  => ext4load mmc 3:1 0x18000000 /imx6dl-sabresd.dtb
+  => ext4load mmc 3:1 0x13000000 /initrd.img
   => bootz 0x12000000 0x13000000:${filesize} 0x18000000
   ```
 
@@ -196,12 +196,12 @@ Comprobaciones en el prompt de U-Boot:
 
 ```text
 => mmc list
-=> mmc dev 2
+=> mmc dev 3
 => mmc info
 ```
 
 - Si `mmc list` no muestra la eMMC, el DTB/clock del controlador no coincide.
-  Prueba `mmc dev 0`, `1`, `2`, `3` para localizarla.
+  Prueba `mmc dev 0`, `1`, `2`, `3`, `4` para localizarla.
 - `mmc part` debe listar `p1`/`p2`.
 
 ### 5.4 `boot_config` no existe en esa ruta
@@ -224,13 +224,13 @@ find /sys -name boot_config 2>/dev/null
 find /sys -name force_ro 2>/dev/null
 ```
 
-Y en U-Boot siempre puedes usar `mmc partconf 2 0 1 0`.
+Y en U-Boot siempre puedes usar `mmc partconf 3 0 1 0`.
 
 ### 5.5 El U-Boot arranca pero se reinicia al leer `p1`
 
 - La imagen ext4 de `p1` está corrupta o incompleta (flasheo interrumpido).
 - Vuelve a escribir `boot.ext4` y comprueba el tamaño exacto (256 MiB).
-- Prueba `ext4ls mmc 2:1 /` antes de arrancar.
+- Prueba `ext4ls mmc 3:1 /` antes de arrancar.
 
 ---
 
@@ -367,7 +367,7 @@ Con consola serie, detén el arranque y usa:
 ```text
 => help
 => mmc list
-=> mmc dev 2
+=> mmc dev 3
 => mmc part
 => printenv
 => setenv bootargs 'console=ttymxc0,115200 root=LABEL=root rootwait rw'

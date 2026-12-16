@@ -11,8 +11,9 @@ La eMMC del DSA2LS no es un disco plano: tiene **tres áreas**:
 | User area | `/dev/mmcblk0` | Tabla de particiones + Android |
 
 La ROM del i.MX6 arranca de `boot0` porque `PARTITION_CONFIG` está configurado
-con el valor `8`. El U-Boot, una vez en marcha, usa el **user area** como
-`mmc 2` (numeración de U-Boot) o `mmcblk0` (numeración de Linux).
+con el valor `8`. El U-Boot de fábrica usa el **user area** como `mmc 2`
+(numeración del U-Boot original) o `mmcblk0` (numeración de Linux). En el
+U-Boot mainline del repo la eMMC es `mmc 3` (USDHC4; ver `docs/02`).
 
 ### Escritura del bootloader
 

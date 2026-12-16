@@ -64,8 +64,8 @@ echo 8 > /sys/devices/platform/sdhci-esdhc-imx.3/mmc_host/mmc0/mmc0:0001/boot_co
 Desde U-Boot:
 
 ```
-mmc dev 2
-mmc partconf 2 0 1 0
+mmc dev 3
+mmc partconf 3 0 1 0
 ```
 
 `mmc partconf <dev> <boot_ack> <boot_partition> <partition_access>`:
@@ -257,12 +257,15 @@ por USB, HAB está abierto (o en modo *open*), y mainline también arrancará.
 
 ## 9. Resumen de comprobaciones tras el flasheo
 
+En el U-Boot mainline del proyecto la eMMC es `mmc 3` (USDHC4) y la SD es
+`mmc 1` (USDHC3); compruébalo siempre con `mmc list`.
+
 | Comprobación | Cómo |
 |---|---|
 | U-Boot mainline arranca | Consola serie: mensaje `U-Boot 20xx.xx` |
 | Detecta la eMMC | `mmc list`, `mmc info` |
 | Detecta la SD | `mmc list` con tarjeta insertada |
-| Encuentra el kernel | `ext4ls mmc 2:1 /` o `ls mmc 2:1 /` |
+| Encuentra el kernel | `ext4ls mmc 3:1 /` o `ls mmc 3:1 /` |
 | Arranca Linux | Consola HDMI/serie con `Booting Linux…` |
 | Root correcto | `mount | grep ' / '` muestra `LABEL=root` |
 | Red | `ip a`, `ethtool eth0` |

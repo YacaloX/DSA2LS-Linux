@@ -24,6 +24,7 @@ UBOOT_URL="${UBOOT_URL:-https://source.denx.de/u-boot/u-boot.git}"
 CROSS="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
 DEFCONFIG="${UBOOT_DEFCONFIG:-mx6sabresd_defconfig}"
 FRAGMENT=""
+BOOT_FRAGMENT="$HERE/uboot-boot.fragment"
 
 log()  { printf '\033[1;34m[10]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[10] WARN:\033[0m %s\n' "$*"; }
@@ -65,22 +66,33 @@ fi
 log "Aplicando $DEFCONFIG…"
 make -C "$SRC" O="$SRC/build" "$DEFCONFIG"
 
-# Fragmento opcional de configuración (p. ej. fastboot para UUU).
+# Fragmento de arranque (sysboot + initrd) y, opcionalmente, otro extra
+# (p. ej. fastboot para UUU).
+[ -f "$BOOT_FRAGMENT" ] || die "No existe el fragmento $BOOT_FRAGMENT"
+FRAGS=("$BOOT_FRAGMENT")
 if [ -n "$FRAGMENT" ]; then
   FRAG="$HERE/uboot-${FRAGMENT}.fragment"
   [ -f "$FRAG" ] || die "No existe el fragmento $FRAG"
-  log "Aplicando fragmento $(basename "$FRAG")…"
-  KCONFIG_CONFIG="$SRC/build/.config" \
-    "$SRC/scripts/kconfig/merge_config.sh" -m -O "$SRC/build" "$FRAG"
-  make -C "$SRC" O="$SRC/build" olddefconfig
+  FRAGS+=("$FRAG")
 fi
+log "Aplicando fragmento(s): $(for f in "${FRAGS[@]}"; do basename "$f"; done | paste -sd' ' -)…"
+# merge_config.sh toma el PRIMER argumento como configuración base y el resto
+# como fragmentos; hay que pasarle el .config del defconfig como base.
+BASE_CFG="$SRC/build/.config"
+KCONFIG_CONFIG="$BASE_CFG" \
+  "$SRC/scripts/kconfig/merge_config.sh" -m -O "$SRC/build" "$BASE_CFG" "${FRAGS[@]}"
+make -C "$SRC" O="$SRC/build" olddefconfig
 
-# ext4 es necesario para leer la partición de arranque. Mainline reciente lo
-# trae, pero avisamos si no está.
-if ! grep -q '^CONFIG_FS_EXT4=y' "$SRC/build/.config"; then
-  warn "CONFIG_FS_EXT4 no está activado. U-Boot no podrá leer p1 (ext4)."
-  warn "Añade CONFIG_FS_EXT4=y con: make -C $SRC O=$SRC/build menuconfig"
-fi
+# El arranque Linux (sysboot + extlinux.conf + zImage + initrd) necesita estas
+# opciones; si el fragmento o el defconfig dejan de aplicarlas, fallamos aquí.
+MISSING_CFG=""
+for opt in CMD_SYSBOOT FS_EXT4 CMD_EXT4 CMD_BOOTZ SUPPORT_RAW_INITRD USE_BOOTCOMMAND; do
+  grep -q "^CONFIG_${opt}=y" "$SRC/build/.config" || MISSING_CFG="$MISSING_CFG $opt"
+done
+[ -z "$MISSING_CFG" ] || die "Faltan opciones de arranque en .config:$MISSING_CFG"
+grep -q '^CONFIG_BOOTCOMMAND=.*sysboot mmc 3:1' "$SRC/build/.config" \
+  || die "CONFIG_BOOTCOMMAND no contiene 'sysboot mmc 3:1' (revisa $BOOT_FRAGMENT)"
+log "Opciones de arranque verificadas (sysboot, ext4, bootz, initrd raw)."
 
 # ---------------------------------------------------------------------------
 # 3. Compilación

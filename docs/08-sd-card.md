@@ -203,10 +203,13 @@ consola serie:
 => mmc list
 => mmc dev 1          # la SD suele ser 1
 => ls mmc 1:1 /
-=> sysboot mmc 1:1 any /extlinux/extlinux.conf
+=> sysboot mmc 1:1 any 0x11000000 /extlinux/extlinux.conf
 ```
 
 > La numeración puede cambiar: compruébala siempre con `mmc list`.
+> `sysboot` usa `pxefile_addr_r`, `kernel_addr_r`, `fdt_addr_r` y
+> `ramdisk_addr_r` del entorno; si faltan, defínelas como en
+> `linux/uboot-boot.fragment`.
 
 ---
 
@@ -245,7 +248,7 @@ Y arrancar por `sysboot` desde el U-Boot de la eMMC (sin cambiar `boot0`):
 
 ```text
 => mmc list
-=> sysboot mmc 1:1 any /extlinux/extlinux.conf
+=> sysboot mmc 1:1 any 0x11000000 /extlinux/extlinux.conf
 ```
 
 Esto es la forma más limpia de probar: no modifica nada permanente.

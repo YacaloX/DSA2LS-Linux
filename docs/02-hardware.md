@@ -96,6 +96,17 @@ No asumas la numeración: compruébala.
 => mmc part
 ```
 
+En U-Boot mainline v2024.10 con el DTB `imx6dl-sabresd` la numeración es:
+
+- `mmc 1` = USDHC3 (tarjeta SD).
+- `mmc 3` = USDHC4 (eMMC, `non-removable`).
+- `mmc 4` = USDHC2.
+- `mmc 0` (USDHC1 deshabilitado) y `mmc 2` (alias duplicado de USDHC3) no
+  existen como dispositivo.
+
+Por eso el `bootcmd` del build prueba primero `mmc 3:1` (eMMC) y luego
+`mmc 1:1` y `mmc 4:1` como respaldo.
+
 En Linux:
 
 ```sh
@@ -111,8 +122,8 @@ qué controlador probe primero. Por eso los scripts usan **etiquetas**
 
 | Periférico | Driver Linux | Estado en mainline |
 |---|---|---|
-| eMMC (USDHC3) | `sdhci-esdhc-imx` | Sí (`CONFIG_MMC_SDHCI_ESDHC_IMX`) |
-| SD (USDHC2/4) | `sdhci-esdhc-imx` | Sí |
+| eMMC (USDHC4) | `sdhci-esdhc-imx` | Sí (`CONFIG_MMC_SDHCI_ESDHC_IMX`) |
+| SD (USDHC3 y USDHC2) | `sdhci-esdhc-imx` | Sí |
 | Ethernet AR8033 | `fec` + `at803x` PHY | Sí (`CONFIG_FEC`, `CONFIG_AT803X_PHY`) |
 | Wi-Fi RTL8192CU | `rtl8192cu` / `rtl8xxxu` | Sí (necesita firmware `rtlwifi/rtl8192cufw.bin`) |
 | HDMI | `dw-hdmi` + `imx-hdmi` | Sí (`CONFIG_DRM_IMX_HDMI`) |

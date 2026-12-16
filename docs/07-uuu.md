@@ -82,12 +82,13 @@ CONFIG_USB_GADGET_DOWNLOAD=y
 CONFIG_CMD_FASTBOOT=y
 CONFIG_FASTBOOT=y
 CONFIG_FASTBOOT_FLASH=y
-CONFIG_FASTBOOT_FLASH_MMC_DEV=2
+CONFIG_FASTBOOT_FLASH_MMC_DEV=3
 CONFIG_FASTBOOT_BUF_ADDR=0x12000000
 CONFIG_FASTBOOT_BUF_SIZE=0x10000000
 ```
 
-- `FASTBOOT_FLASH_MMC_DEV=2` debe ser la eMMC (compruébalo con `mmc list`).
+- `FASTBOOT_FLASH_MMC_DEV=3` debe ser la eMMC en U-Boot mainline (USDHC4;
+  compruébalo con `mmc list`).
 - `FASTBOOT_BUF_SIZE` debe caber la imagen más grande que envíes por fastboot.
   Si envías `root.ext4` de 3 GiB, necesitas ≥3 GiB de buffer **y** que la RAM
   lo soporte; con 1 GB **no** puedes enviar la raíz entera de una vez.
@@ -180,9 +181,9 @@ sudo uuu SDP: boot -f u-boot-flash.imx
 
 # 2. En la consola de U-Boot:
 => mmc list
-=> mmc dev 2            # eMMC
-=> mmc partconf 2 0 1 0 # habilitar boot0 (equivale a boot_config=8)
-=> mmc dev 2 1          # boot0
+=> mmc dev 3            # eMMC (USDHC4)
+=> mmc partconf 3 0 1 0 # habilitar boot0 (equivale a boot_config=8)
+=> mmc dev 3 1          # boot0
 => mmc write 0x12000000 2 <bloques>   # tras cargar la imagen
 ```
 

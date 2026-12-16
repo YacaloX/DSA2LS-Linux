@@ -62,6 +62,10 @@ crea el release de esa versión.
 
 Fragmentos de configuración de U-Boot:
 
+- `uboot-boot.fragment` — se aplica siempre desde `10-compilar-uboot.sh`:
+  activa `CONFIG_CMD_SYSBOOT`, fija las direcciones de carga y define
+  `CONFIG_BOOTCOMMAND` con `sysboot` sobre `mmc 3:1` (eMMC; respaldos
+  `mmc 1:1` y `mmc 4:1`).
 - `uboot-ext4.fragment` — `CONFIG_FS_EXT4` si tu build no lo trae.
 - `uboot-fastboot.fragment` — fastboot por USB gadget para UUU.
 
@@ -132,7 +136,9 @@ linux/
   relleno, de modo que el resultado siempre lleva el IVT en `0x400` y se escribe
   con `dd bs=512 seek=2 skip=2`.
 - **ext4 en U-Boot**: si tu versión no incluye `CONFIG_FS_EXT4`, U-Boot no
-  podrá leer `p1`. Aplica `--fragment ext4`.
+  podrá leer `p1`. El script comprueba `CONFIG_FS_EXT4`, `CONFIG_CMD_SYSBOOT`,
+  `CONFIG_CMD_BOOTZ` y `CONFIG_SUPPORT_RAW_INITRD`, y falla si falta alguna;
+  aplica `--fragment ext4` u otro fragmento según el caso.
 - **`boot0` de 1 MiB**: algunas eMMC no aceptan imágenes mayores. El script
   avisa; consulta `docs/09 §5.2`.
 - **Rootfs de 3 GiB**: se envía a la eMMC en *streaming* con `pipe dd`, así que
@@ -162,5 +168,5 @@ linux/
 | `mkfs.ext4: invalid option -- 'd'` | e2fsprogs < 1.43 |
 | `No hay vmlinuz en .../boot` | `20` no instaló el kernel |
 | `No encuentro imx6dl-sabresd.dtb` | Falta `linux-image-armmp` |
-| `CONFIG_FS_EXT4 no está activado` | Aplica `--fragment ext4` |
+| `Faltan opciones de arranque en .config` | Aplica `--fragment ext4` o revisa `linux/uboot-boot.fragment` |
 | `binfmt_misc no está montado` | WSL2: reinicia la distro |

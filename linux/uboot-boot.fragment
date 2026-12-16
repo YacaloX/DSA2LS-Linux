@@ -1,0 +1,16 @@
+# Arranque del DSA2LS con extlinux.conf (kernel + DTB + initrd).
+#
+# El defconfig de SABRE-SD usa el bootcmd de Freescale (sin initrd y con
+# mmcdev=1, que en U-Boot es USDHC3/SD3). En el DTB de U-Boot v2024.10 para
+# imx6dl-sabresd, imx6qdl-sabresd-u-boot.dtsi redefine mmc1 = &usdhc3, de modo
+# que la numeración real es:
+#   mmc1 = USDHC3 (tarjeta SD), mmc3 = USDHC4 (eMMC), mmc4 = USDHC2.
+#   mmc0 (USDHC1) está deshabilitado y mmc2 no existe (alias duplicado).
+# Por eso se prueba primero mmc 3:1 (eMMC) y luego 1/4 como respaldo.
+# El kernel armmp de Debian trae sdhci-esdhc-imx y ext4 como módulos, así que
+# necesita el initrd. sysboot lee /extlinux/extlinux.conf de p1 y carga todo.
+CONFIG_CMD_SYSBOOT=y
+# Guardar el entorno en la eMMC (usuario) en vez de en la tarjeta SD.
+CONFIG_SYS_MMC_ENV_DEV=3
+CONFIG_USE_BOOTCOMMAND=y
+CONFIG_BOOTCOMMAND="setenv pxefile_addr_r 0x11000000; setenv kernel_addr_r 0x12000000; setenv fdt_addr_r 0x18000000; setenv ramdisk_addr_r 0x13000000; setenv bootfile /extlinux/extlinux.conf; sysboot mmc 3:1 any; sysboot mmc 1:1 any; sysboot mmc 4:1 any"

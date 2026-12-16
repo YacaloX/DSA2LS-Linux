@@ -117,11 +117,15 @@ con el mismo `seek=2 skip=2` que usa el fabricante.
 Para el DSA2LS nos interesa:
 
 - Consola en **UART1** (`ttymxc0`, la del puerto de depuración).
-- Arranque por **distro boot** (`extlinux.conf`), que viene activado por
-  defecto en `mx6sabresd_defconfig`.
-- Soporte **ext4** para leer `p1`. Mainline incluye `ext4` en las builds
-  recientes; si tu versión no lo tiene, el script avisa y puedes usar el
-  fragmento `linux/uboot-ext4.fragment`.
+- Arranque por **sysboot** (`extlinux.conf`): `10-compilar-uboot.sh` aplica
+  siempre `linux/uboot-boot.fragment`, que activa `CONFIG_CMD_SYSBOOT`, fija
+  las direcciones de carga (`kernel_addr_r`, `fdt_addr_r`, `ramdisk_addr_r`) y
+  define un `CONFIG_BOOTCOMMAND` que ejecuta `sysboot` sobre `mmc 3:1`
+  (eMMC; `mmc 1:1` y `mmc 4:1` como respaldo).
+- Soporte **ext4** para leer `p1` (`CONFIG_FS_EXT4=y`, ya activo en
+  `mx6sabresd_defconfig`; `linux/uboot-ext4.fragment` sigue disponible para
+  añadirlo con `--fragment ext4`). El script falla si falta alguna opción de
+  arranque necesaria.
 
 > Si prefieres no compilar, puedes usar un U-Boot precompilado de una distro
 > (por ejemplo el paquete `u-boot-imx` de Debian armhf), **pero** ese paquete
@@ -377,7 +381,7 @@ Al conectar AC:
 
 1. La ROM carga el U-Boot de `boot0`.
 2. U-Boot inicializa DDR, MMC, USB y vídeo.
-3. *Distro boot* busca `extlinux/extlinux.conf` en las particiones y arranca.
+3. `sysboot` lee `extlinux/extlinux.conf` de `p1` y carga `zImage`, DTB e initrd.
 4. El kernel monta `LABEL=root` y arranca systemd.
 
 Comprobaciones:

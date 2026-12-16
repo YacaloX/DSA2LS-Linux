@@ -44,6 +44,11 @@
     <CMD state="BootStrap" type="jump">Jumping to OS image.8</CMD>
 
     <!-- ================= FASE 2: escribir la eMMC ======================== -->
+    <!-- 2.0 Limpiar el entorno de U-Boot del Android original (offset 0xC0000,
+         sector 1536). Si no, U-Boot mainline podría cargar el bootcmd antiguo. -->
+    <CMD state="Updater" type="push"
+         body="$ dd if=/dev/zero of=/dev/mmcblk0 bs=512 seek=1536 count=16">clean up u-boot parameter.8</CMD>
+
     <!-- 2.1 U-Boot mainline en la partición de arranque hardware (boot0). -->
     <CMD state="Updater" type="push"
          body="$ echo 0 > /sys/block/mmcblk0boot0/force_ro">access boot partition 1.8</CMD>
@@ -66,7 +71,7 @@
     <CMD state="Updater" type="push" body="send"
          file="mklinux.sh">Sending partition script.8</CMD>
     <CMD state="Updater" type="push"
-         body="$ sh mklinux.sh /dev/mmcblk0">Partitioning…8</CMD>
+         body="$ sh $FILE /dev/mmcblk0">Partitioning…8</CMD>
     <CMD state="Updater" type="push"
          body="$ ls -l /dev/mmc*">Listing partitions.8</CMD>
 
