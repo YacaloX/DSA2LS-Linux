@@ -10,6 +10,13 @@
 # El kernel armmp de Debian trae sdhci-esdhc-imx y ext4 como módulos, así que
 # necesita el initrd. sysboot lee /extlinux/extlinux.conf de p1 y carga todo.
 CONFIG_CMD_SYSBOOT=y
+# El defconfig limita u-boot.img (el FIT) a 715766 B para que SPL+FIT quepa
+# antes de 0xC0000, donde va el entorno al flashear en el area de usuario. El
+# bootcmd con sysboot ocupa ~300 B mas y superaba el limite. En el DSA2LS la
+# imagen se escribe en boot0 (1 MiB) y el entorno va en el area de usuario de
+# la eMMC (SYS_MMC_ENV_DEV=3), asi que no hay conflicto: 917504 B de FIT dejan
+# el .imx combinado (FIT en 0x11400) por debajo de 0xF1400 < 1 MiB.
+CONFIG_BOARD_SIZE_LIMIT=917504
 # Guardar el entorno en la eMMC (usuario) en vez de en la tarjeta SD.
 CONFIG_SYS_MMC_ENV_DEV=3
 CONFIG_USE_BOOTCOMMAND=y
