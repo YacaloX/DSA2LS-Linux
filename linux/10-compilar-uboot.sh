@@ -25,6 +25,7 @@ CROSS="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
 DEFCONFIG="${UBOOT_DEFCONFIG:-mx6sabresd_defconfig}"
 FRAGMENT=""
 BOOT_FRAGMENT="$HERE/uboot-boot.fragment"
+PATCH_DIR="$HERE/patches"
 
 log()  { printf '\033[1;34m[10]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[10] WARN:\033[0m %s\n' "$*"; }
@@ -60,6 +61,21 @@ else
   }
 fi
 
+# Partimos siempre de un arbol limpio y aplicamos los parches del proyecto:
+# calibracion DDR del DSA2LS y seleccion del DTB imx6dl tambien en MX6Solo.
+git -C "$SRC" checkout -q -- . 2>/dev/null || true
+PATCH_NAMES=""
+PATCH_SHA256="none"
+for P in "$PATCH_DIR"/*.patch; do
+  [ -f "$P" ] || continue
+  log "Aplicando parche $(basename "$P")..."
+  git -C "$SRC" apply "$P" || die "No se pudo aplicar $(basename "$P")"
+  PATCH_NAMES="${PATCH_NAMES:+$PATCH_NAMES,}$(basename "$P")"
+done
+if [ -n "$PATCH_NAMES" ]; then
+  PATCH_SHA256="$(cat "$PATCH_DIR"/*.patch | sha256sum | awk '{print $1}')"
+fi
+
 # ---------------------------------------------------------------------------
 # 2. Configuración
 # ---------------------------------------------------------------------------
@@ -86,13 +102,21 @@ make -C "$SRC" O="$SRC/build" olddefconfig
 # El arranque Linux (sysboot + extlinux.conf + zImage + initrd) necesita estas
 # opciones; si el fragmento o el defconfig dejan de aplicarlas, fallamos aquí.
 MISSING_CFG=""
-for opt in CMD_SYSBOOT FS_EXT4 CMD_EXT4 CMD_BOOTZ SUPPORT_RAW_INITRD USE_BOOTCOMMAND; do
+for opt in CMD_SYSBOOT FS_EXT4 CMD_EXT4 CMD_BOOTZ SUPPORT_RAW_INITRD USE_BOOTCOMMAND \
+           DM_MMC BLK FSL_USDHC SPL_MMC SPL_LOAD_FIT SPL_LEGACY_BLOCK \
+           SYS_MMCSD_RAW_MODE_U_BOOT_USE_SECTOR SUPPORT_EMMC_BOOT \
+           SPL_SYS_MALLOC SPL_FIT_IMAGE_TINY; do
   grep -q "^CONFIG_${opt}=y" "$SRC/build/.config" || MISSING_CFG="$MISSING_CFG $opt"
 done
 [ -z "$MISSING_CFG" ] || die "Faltan opciones de arranque en .config:$MISSING_CFG"
+if grep -q '^CONFIG_SPL_MMC_TINY=y' "$SRC/build/.config"; then
+  die "CONFIG_SPL_MMC_TINY no debe estar activo: rompe el cambio de particion en SPL"
+fi
+grep -q '^CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR=0x8a$' "$SRC/build/.config" \
+  || die "CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR debe ser 0x8a (FIT en 0x11400)"
 grep -q '^CONFIG_BOOTCOMMAND=.*sysboot mmc 3:1' "$SRC/build/.config" \
   || die "CONFIG_BOOTCOMMAND no contiene 'sysboot mmc 3:1' (revisa $BOOT_FRAGMENT)"
-log "Opciones de arranque verificadas (sysboot, ext4, bootz, initrd raw)."
+log "Opciones de arranque verificadas (sysboot, ext4, bootz, initrd raw, MMC SPL)."
 
 # ---------------------------------------------------------------------------
 # 3. Compilación
@@ -173,6 +197,10 @@ SIZE=$(stat -c%s "$OUT/u-boot-flash.imx")
   fi
   echo "flash=dd bs=512 seek=2 skip=2"
   echo "ref=$UBOOT_REF"
+  if [ -n "$PATCH_NAMES" ]; then
+    echo "patches=$PATCH_NAMES"
+    echo "patches_sha256=$PATCH_SHA256"
+  fi
   echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$OUT/u-boot-build.txt"
 

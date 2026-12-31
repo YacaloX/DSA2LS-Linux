@@ -62,7 +62,7 @@ LABEL linux
     LINUX /zImage
     FDT /$DTB_NAME
     INITRD /initrd.img
-    APPEND console=ttymxc0,115200 root=LABEL=$ROOT_LABEL rootwait rw quiet loglevel=4 video=HDMI-A-1:1920x1080@60
+    APPEND console=tty0 console=ttymxc0,115200 ignore_loglevel root=LABEL=$ROOT_LABEL rootwait rw panic=10 video=HDMI-A-1:1920x1080@60
 EOF
 
 log "extlinux.conf: root=LABEL=$ROOT_LABEL"

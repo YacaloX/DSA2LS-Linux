@@ -17,6 +17,7 @@
     boot.ext4                 (generado por linux/30-preparar-arranque.sh)
     root.ext4                 (generado por linux/40-crear-imagen.sh)
     mklinux.sh                (este repositorio)
+    diag.sh                   (este repositorio, solo para Linux-DSA2LS-Diag)
 
   Copyright (C) 2010-2013, Freescale Semiconductor, Inc. — estructura original.
   Las modificaciones para Linux se distribuyen sin garantía.
@@ -101,5 +102,43 @@
          Descomenta para reiniciar automáticamente:
     <CMD state="Updater" type="push" body="!3">Reboot.8</CMD>
     -->
+  </LIST>
+
+  <!-- =========================================================================
+       LIST de diagnóstico: NO escribe en la eMMC.
+       Solo arranca el Linux en RAM de MfgTool, ejecuta diag.sh y recupera dos
+       ficheros del target al PC mediante el atributo savedfile:
+         - diag.txt   (informe de texto)
+         - boot0.bin  (volcado completo de /dev/mmcblk0boot0)
+       Para usarlo, lanza MfgTool con:
+         MfgTool2.exe -c "MX6DL Linux Update" -l "Linux-DSA2LS-Diag"
+       ========================================================================= -->
+  <LIST name="Linux-DSA2LS-Diag" desc="Diagnóstico de la eMMC sin flashear">
+    <CMD state="BootStrap" type="boot" body="BootStrap"
+         file="u-boot-mx6dl-sabresd.bin">Loading U-Boot.8</CMD>
+
+    <CMD state="BootStrap" type="load" file="uImage" address="0x10800000"
+         loadSection="OTH" setSection="OTH" HasFlashHeader="FALSE">Loading Kernel.8</CMD>
+
+    <CMD state="BootStrap" type="load" file="initramfs.cpio.gz.uboot" address="0x10C00000"
+         loadSection="OTH" setSection="OTH" HasFlashHeader="FALSE">Loading Initramfs.8</CMD>
+
+    <CMD state="BootStrap" type="jump">Jumping to OS image.8</CMD>
+
+    <CMD state="Updater" type="push" body="send"
+         file="diag.sh">Sending diag script.8</CMD>
+    <CMD state="Updater" type="push"
+         body="$ sh $FILE">Running diagnostics.8</CMD>
+
+    <!-- savedfile hace que Push ejecute UtpRead en lugar de UtpWrite:
+         el body es el comando que entiende uuc ("read <ruta>") y savedfile
+         es el fichero local donde MfgTool guarda los datos recibidos. -->
+    <CMD state="Updater" type="push" body="read /tmp/diag.txt"
+         savedfile="diag.txt">Pulling diag.txt.8</CMD>
+    <CMD state="Updater" type="push" body="read /tmp/boot0.bin"
+         savedfile="boot0.bin">Pulling boot0.bin.8</CMD>
+
+    <CMD state="Updater" type="push"
+         body="$ echo Diag Complete!">Done.8</CMD>
   </LIST>
 </UCL>
