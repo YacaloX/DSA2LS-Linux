@@ -12,6 +12,17 @@ echo "=== uname ==="
 uname -a 2>&1
 echo "=== cmdline ==="
 cat /proc/cmdline 2>&1
+echo "=== cpuinfo ==="
+cat /proc/cpuinfo 2>&1
+echo "=== cpu possible/present/online ==="
+for f in /sys/devices/system/cpu/possible \
+         /sys/devices/system/cpu/present \
+         /sys/devices/system/cpu/online; do
+  echo "-- $f"
+  cat "$f" 2>&1
+done
+echo "=== dmesg cpu/soc ==="
+dmesg 2>&1 | grep -iE 'cpu|soc|mx6|imx6|scu' | head -40
 echo "=== filesystems ==="
 cat /proc/filesystems 2>&1
 echo "=== partitions ==="
@@ -97,8 +108,10 @@ else
   echo "ERROR: no se pudo montar p2"
 fi
 
-echo "=== copy boot0 ==="
-dd if=/dev/mmcblk0boot0 of=/tmp/boot0.bin bs=512 2>&1
+echo "=== copy boot0 (solo cabecera de 64 KiB) ==="
+# MfgTool no soporta bien savedfile de 2 MiB (llega 0 B): copiamos solo la
+# cabecera, que incluye IVT y el inicio del FIT. El md5 completo ya esta arriba.
+dd if=/dev/mmcblk0boot0 of=/tmp/boot0.bin bs=512 count=128 2>&1
 ls -l /tmp/boot0.bin 2>&1
 md5sum /tmp/boot0.bin 2>&1
 

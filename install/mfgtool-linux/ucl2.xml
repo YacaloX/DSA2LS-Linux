@@ -109,7 +109,7 @@
        Solo arranca el Linux en RAM de MfgTool, ejecuta diag.sh y recupera dos
        ficheros del target al PC mediante el atributo savedfile:
          - diag.txt   (informe de texto)
-         - boot0.bin  (volcado completo de /dev/mmcblk0boot0)
+         - boot0.bin  (cabecera de 64 KiB de /dev/mmcblk0boot0)
        Para usarlo, lanza MfgTool con:
          MfgTool2.exe -c "MX6DL Linux Update" -l "Linux-DSA2LS-Diag"
        ========================================================================= -->
